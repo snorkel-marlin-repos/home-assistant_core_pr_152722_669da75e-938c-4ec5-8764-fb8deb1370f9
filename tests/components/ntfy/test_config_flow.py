@@ -786,7 +786,7 @@ async def test_topic_reconfigure_flow(hass: HomeAssistant) -> None:
                     CONF_PRIORITY: ["1"],
                     CONF_TAGS: ["owl", "-1"],
                     CONF_TITLE: "",
-                    CONF_MESSAGE: "triggered",
+                    CONF_MESSAGE: "",
                 },
                 subentry_id="subentry_id",
                 subentry_type="topic",
@@ -810,6 +810,7 @@ async def test_topic_reconfigure_flow(hass: HomeAssistant) -> None:
             CONF_PRIORITY: ["5"],
             CONF_TAGS: ["octopus", "+1"],
             CONF_TITLE: "title",
+            CONF_MESSAGE: "triggered",
         },
     )
 
@@ -823,7 +824,7 @@ async def test_topic_reconfigure_flow(hass: HomeAssistant) -> None:
                 CONF_PRIORITY: ["5"],
                 CONF_TAGS: ["octopus", "+1"],
                 CONF_TITLE: "title",
-                CONF_MESSAGE: None,
+                CONF_MESSAGE: "triggered",
             },
             subentry_id="subentry_id",
             subentry_type="topic",

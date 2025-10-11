@@ -19,40 +19,42 @@ from homeassistant.components.satel_integra.const import (
     CONF_ZONES,
     DEFAULT_PORT,
     DOMAIN,
+    SUBENTRY_TYPE_OUTPUT,
+    SUBENTRY_TYPE_PARTITION,
+    SUBENTRY_TYPE_SWITCHABLE_OUTPUT,
+    SUBENTRY_TYPE_ZONE,
 )
 from homeassistant.config_entries import (
     SOURCE_IMPORT,
     SOURCE_RECONFIGURE,
     SOURCE_USER,
     ConfigSubentry,
+    ConfigSubentryData,
 )
 from homeassistant.const import CONF_CODE, CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from . import (
-    MOCK_CONFIG_DATA,
-    MOCK_CONFIG_OPTIONS,
-    MOCK_OUTPUT_SUBENTRY,
-    MOCK_PARTITION_SUBENTRY,
-    MOCK_SWITCHABLE_OUTPUT_SUBENTRY,
-    MOCK_ZONE_SUBENTRY,
-)
-
 from tests.common import MockConfigEntry
+
+CONST_HOST = "192.168.0.2"
+CONST_PORT = 7095
+CONST_CODE = "1234"
 
 
 @pytest.mark.parametrize(
     ("user_input", "entry_data", "entry_options"),
     [
         (
-            {**MOCK_CONFIG_DATA, **MOCK_CONFIG_OPTIONS},
-            MOCK_CONFIG_DATA,
-            MOCK_CONFIG_OPTIONS,
+            {CONF_HOST: CONST_HOST, CONF_PORT: CONST_PORT, CONF_CODE: CONST_CODE},
+            {CONF_HOST: CONST_HOST, CONF_PORT: CONST_PORT},
+            {CONF_CODE: CONST_CODE},
         ),
         (
-            {CONF_HOST: MOCK_CONFIG_DATA[CONF_HOST]},
-            {CONF_HOST: MOCK_CONFIG_DATA[CONF_HOST], CONF_PORT: DEFAULT_PORT},
+            {
+                CONF_HOST: CONST_HOST,
+            },
+            {CONF_HOST: CONST_HOST, CONF_PORT: DEFAULT_PORT},
             {CONF_CODE: None},
         ),
     ],
@@ -79,7 +81,7 @@ async def test_setup_flow(
         user_input,
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == MOCK_CONFIG_DATA[CONF_HOST]
+    assert result["title"] == CONST_HOST
     assert result["data"] == entry_data
     assert result["options"] == entry_options
 
@@ -90,13 +92,13 @@ async def test_setup_connection_failed(
     hass: HomeAssistant, mock_satel: AsyncMock, mock_setup_entry: AsyncMock
 ) -> None:
     """Test the setup flow when connection fails."""
-    user_input = MOCK_CONFIG_DATA
+    user_input = {CONF_HOST: CONST_HOST, CONF_PORT: CONST_PORT, CONF_CODE: CONST_CODE}
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
 
-    mock_satel.return_value.connect.return_value = False
+    mock_satel.connect.return_value = False
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -106,7 +108,7 @@ async def test_setup_connection_failed(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
 
-    mock_satel.return_value.connect.return_value = True
+    mock_satel.connect.return_value = True
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -122,9 +124,9 @@ async def test_setup_connection_failed(
     [
         (
             {
-                CONF_HOST: MOCK_CONFIG_DATA[CONF_HOST],
-                CONF_PORT: MOCK_CONFIG_DATA[CONF_PORT],
-                CONF_CODE: MOCK_CONFIG_OPTIONS[CONF_CODE],
+                CONF_HOST: CONST_HOST,
+                CONF_PORT: CONST_PORT,
+                CONF_CODE: CONST_CODE,
                 CONF_DEVICE_PARTITIONS: {
                     "1": {CONF_NAME: "Partition Import 1", CONF_ARM_HOME_MODE: 1}
                 },
@@ -141,8 +143,8 @@ async def test_setup_connection_failed(
                     "2": {CONF_NAME: "Switchable output Import 2"},
                 },
             },
-            MOCK_CONFIG_DATA,
-            MOCK_CONFIG_OPTIONS,
+            {CONF_HOST: CONST_HOST, CONF_PORT: CONST_PORT},
+            {CONF_CODE: CONST_CODE},
         )
     ],
 )
@@ -160,7 +162,7 @@ async def test_import_flow(
         DOMAIN, context={"source": SOURCE_IMPORT}, data=import_input
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == MOCK_CONFIG_DATA[CONF_HOST]
+    assert result["title"] == CONST_HOST
     assert result["data"] == entry_data
     assert result["options"] == entry_options
 
@@ -174,12 +176,12 @@ async def test_import_flow_connection_failure(
 ) -> None:
     """Test the import flow."""
 
-    mock_satel.return_value.connect.return_value = False
+    mock_satel.connect.return_value = False
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": SOURCE_IMPORT},
-        data=MOCK_CONFIG_DATA,
+        data={CONF_HOST: CONST_HOST, CONF_PORT: CONST_PORT, CONF_CODE: CONST_CODE},
     )
 
     assert result["type"] is FlowResultType.ABORT
@@ -189,7 +191,10 @@ async def test_import_flow_connection_failure(
 @pytest.mark.parametrize(
     ("user_input", "entry_options"),
     [
-        (MOCK_CONFIG_OPTIONS, MOCK_CONFIG_OPTIONS),
+        (
+            {CONF_CODE: CONST_CODE},
+            {CONF_CODE: CONST_CODE},
+        ),
         ({}, {CONF_CODE: None}),
     ],
 )
@@ -221,29 +226,92 @@ async def test_options_flow(
 
 
 @pytest.mark.parametrize(
-    ("user_input", "subentry"),
+    ("subentry_type", "user_input", "subentry"),
     [
-        (MOCK_PARTITION_SUBENTRY.data, MOCK_PARTITION_SUBENTRY),
-        (MOCK_ZONE_SUBENTRY.data, MOCK_ZONE_SUBENTRY),
-        (MOCK_OUTPUT_SUBENTRY.data, MOCK_OUTPUT_SUBENTRY),
-        (MOCK_SWITCHABLE_OUTPUT_SUBENTRY.data, MOCK_SWITCHABLE_OUTPUT_SUBENTRY),
+        (
+            SUBENTRY_TYPE_PARTITION,
+            {CONF_NAME: "Home", CONF_PARTITION_NUMBER: 1, CONF_ARM_HOME_MODE: 1},
+            {
+                "data": {
+                    CONF_NAME: "Home",
+                    CONF_ARM_HOME_MODE: 1,
+                    CONF_PARTITION_NUMBER: 1,
+                },
+                "subentry_type": SUBENTRY_TYPE_PARTITION,
+                "title": "Home",
+                "unique_id": "partition_1",
+            },
+        ),
+        (
+            SUBENTRY_TYPE_ZONE,
+            {
+                CONF_NAME: "Backdoor",
+                CONF_ZONE_TYPE: BinarySensorDeviceClass.DOOR,
+                CONF_ZONE_NUMBER: 2,
+            },
+            {
+                "data": {
+                    CONF_NAME: "Backdoor",
+                    CONF_ZONE_TYPE: BinarySensorDeviceClass.DOOR,
+                    CONF_ZONE_NUMBER: 2,
+                },
+                "subentry_type": SUBENTRY_TYPE_ZONE,
+                "title": "Backdoor",
+                "unique_id": "zone_2",
+            },
+        ),
+        (
+            SUBENTRY_TYPE_OUTPUT,
+            {
+                CONF_NAME: "Power outage",
+                CONF_ZONE_TYPE: BinarySensorDeviceClass.SAFETY,
+                CONF_OUTPUT_NUMBER: 1,
+            },
+            {
+                "data": {
+                    CONF_NAME: "Power outage",
+                    CONF_ZONE_TYPE: BinarySensorDeviceClass.SAFETY,
+                    CONF_OUTPUT_NUMBER: 1,
+                },
+                "subentry_type": SUBENTRY_TYPE_OUTPUT,
+                "title": "Power outage",
+                "unique_id": "output_1",
+            },
+        ),
+        (
+            SUBENTRY_TYPE_SWITCHABLE_OUTPUT,
+            {
+                CONF_NAME: "Gate",
+                CONF_SWITCHABLE_OUTPUT_NUMBER: 3,
+            },
+            {
+                "data": {
+                    CONF_NAME: "Gate",
+                    CONF_SWITCHABLE_OUTPUT_NUMBER: 3,
+                },
+                "subentry_type": SUBENTRY_TYPE_SWITCHABLE_OUTPUT,
+                "title": "Gate",
+                "unique_id": "switchable_output_3",
+            },
+        ),
     ],
 )
 async def test_subentry_creation(
     hass: HomeAssistant,
     mock_satel: AsyncMock,
-    mock_config_entry: MockConfigEntry,
+    config_entry: MockConfigEntry,
+    subentry_type: str,
     user_input: dict[str, Any],
-    subentry: ConfigSubentry,
+    subentry: dict[str, Any],
 ) -> None:
     """Test partitions options flow."""
-    mock_config_entry.add_to_hass(hass)
+    config_entry.add_to_hass(hass)
 
-    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
     result = await hass.config_entries.subentries.async_init(
-        (mock_config_entry.entry_id, subentry.subentry_type),
+        (config_entry.entry_id, subentry_type),
         context={"source": SOURCE_USER},
     )
 
@@ -255,44 +323,118 @@ async def test_subentry_creation(
         user_input,
     )
 
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert len(mock_config_entry.subentries) == 1
+    assert len(config_entry.subentries) == 1
 
-    subentry_id = list(mock_config_entry.subentries)[0]
+    subentry_id = list(config_entry.subentries)[0]
 
-    subentry_result = {
-        **subentry.as_dict(),
-        "subentry_id": subentry_id,
-    }
-    assert mock_config_entry.subentries.get(subentry_id) == ConfigSubentry(
-        **subentry_result
-    )
+    subentry["subentry_id"] = subentry_id
+    assert config_entry.subentries == {subentry_id: ConfigSubentry(**subentry)}
 
 
 @pytest.mark.parametrize(
     (
         "user_input",
+        "default_subentry_info",
         "subentry",
+        "updated_subentry",
     ),
     [
         (
             {CONF_NAME: "New Home", CONF_ARM_HOME_MODE: 3},
-            MOCK_PARTITION_SUBENTRY,
+            {
+                "subentry_id": "ABCD",
+                "subentry_type": SUBENTRY_TYPE_PARTITION,
+                "unique_id": "partition_1",
+            },
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "Home",
+                    CONF_ARM_HOME_MODE: 1,
+                    CONF_PARTITION_NUMBER: 1,
+                },
+                title="Home",
+            ),
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "New Home",
+                    CONF_ARM_HOME_MODE: 3,
+                    CONF_PARTITION_NUMBER: 1,
+                },
+                title="New Home",
+            ),
         ),
         (
             {CONF_NAME: "Backdoor", CONF_ZONE_TYPE: BinarySensorDeviceClass.DOOR},
-            MOCK_ZONE_SUBENTRY,
+            {
+                "subentry_id": "ABCD",
+                "subentry_type": SUBENTRY_TYPE_ZONE,
+                "unique_id": "zone_1",
+            },
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "Zone 1",
+                    CONF_ZONE_TYPE: BinarySensorDeviceClass.MOTION,
+                    CONF_ZONE_NUMBER: 1,
+                },
+                title="Zone 1",
+            ),
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "Backdoor",
+                    CONF_ZONE_TYPE: BinarySensorDeviceClass.DOOR,
+                    CONF_ZONE_NUMBER: 1,
+                },
+                title="Backdoor",
+            ),
         ),
         (
             {
                 CONF_NAME: "Alarm Triggered",
                 CONF_ZONE_TYPE: BinarySensorDeviceClass.PROBLEM,
             },
-            MOCK_OUTPUT_SUBENTRY,
+            {
+                "subentry_id": "ABCD",
+                "subentry_type": SUBENTRY_TYPE_OUTPUT,
+                "unique_id": "output_1",
+            },
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "Output 1",
+                    CONF_ZONE_TYPE: BinarySensorDeviceClass.SAFETY,
+                    CONF_OUTPUT_NUMBER: 1,
+                },
+                title="Output 1",
+            ),
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "Alarm Triggered",
+                    CONF_ZONE_TYPE: BinarySensorDeviceClass.PROBLEM,
+                    CONF_OUTPUT_NUMBER: 1,
+                },
+                title="Alarm Triggered",
+            ),
         ),
         (
             {CONF_NAME: "Gate Lock"},
-            MOCK_SWITCHABLE_OUTPUT_SUBENTRY,
+            {
+                "subentry_id": "ABCD",
+                "subentry_type": SUBENTRY_TYPE_SWITCHABLE_OUTPUT,
+                "unique_id": "switchable_output_1",
+            },
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "Switchable Output 1",
+                    CONF_SWITCHABLE_OUTPUT_NUMBER: 1,
+                },
+                title="Switchable Output 1",
+            ),
+            ConfigSubentryData(
+                data={
+                    CONF_NAME: "Gate Lock",
+                    CONF_SWITCHABLE_OUTPUT_NUMBER: 1,
+                },
+                title="Gate Lock",
+            ),
         ),
     ],
 )
@@ -300,27 +442,29 @@ async def test_subentry_reconfigure(
     hass: HomeAssistant,
     mock_satel: AsyncMock,
     mock_setup_entry: AsyncMock,
-    mock_config_entry_with_subentries: MockConfigEntry,
+    config_entry: MockConfigEntry,
     user_input: dict[str, Any],
-    subentry: ConfigSubentry,
+    default_subentry_info: dict[str, Any],
+    subentry: ConfigSubentryData,
+    updated_subentry: ConfigSubentryData,
 ) -> None:
     """Test subentry reconfiguration."""
 
-    mock_config_entry_with_subentries.add_to_hass(hass)
+    config_entry.add_to_hass(hass)
+    config_entry.subentries = {
+        default_subentry_info["subentry_id"]: ConfigSubentry(
+            **default_subentry_info, **subentry
+        )
+    }
 
-    assert await hass.config_entries.async_setup(
-        mock_config_entry_with_subentries.entry_id
-    )
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
     result = await hass.config_entries.subentries.async_init(
-        (
-            mock_config_entry_with_subentries.entry_id,
-            subentry.subentry_type,
-        ),
+        (config_entry.entry_id, default_subentry_info["subentry_type"]),
         context={
             "source": SOURCE_RECONFIGURE,
-            "subentry_id": subentry.subentry_id,
+            "subentry_id": default_subentry_info["subentry_id"],
         },
     )
 
@@ -334,48 +478,91 @@ async def test_subentry_reconfigure(
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
-    assert len(mock_config_entry_with_subentries.subentries) == 4
+    assert len(config_entry.subentries) == 1
 
-    subentry_result = {
-        **subentry.as_dict(),
-        "data": {**subentry.data, **user_input},
-        "title": user_input.get(CONF_NAME),
+    assert config_entry.subentries == {
+        default_subentry_info["subentry_id"]: ConfigSubentry(
+            **default_subentry_info, **updated_subentry
+        )
     }
-
-    assert mock_config_entry_with_subentries.subentries.get(
-        subentry.subentry_id
-    ) == ConfigSubentry(**subentry_result)
 
 
 @pytest.mark.parametrize(
-    ("subentry", "error_field"),
+    ("subentry", "user_input", "error_field"),
     [
-        (MOCK_PARTITION_SUBENTRY, CONF_PARTITION_NUMBER),
-        (MOCK_ZONE_SUBENTRY, CONF_ZONE_NUMBER),
-        (MOCK_OUTPUT_SUBENTRY, CONF_OUTPUT_NUMBER),
-        (MOCK_SWITCHABLE_OUTPUT_SUBENTRY, CONF_SWITCHABLE_OUTPUT_NUMBER),
+        (
+            {
+                "subentry_type": SUBENTRY_TYPE_PARTITION,
+                "unique_id": "partition_1",
+                "title": "Home",
+            },
+            {
+                CONF_NAME: "Home",
+                CONF_ARM_HOME_MODE: 1,
+                CONF_PARTITION_NUMBER: 1,
+            },
+            CONF_PARTITION_NUMBER,
+        ),
+        (
+            {
+                "subentry_type": SUBENTRY_TYPE_ZONE,
+                "unique_id": "zone_1",
+                "title": "Zone 1",
+            },
+            {
+                CONF_NAME: "Zone 1",
+                CONF_ZONE_TYPE: BinarySensorDeviceClass.MOTION,
+                CONF_ZONE_NUMBER: 1,
+            },
+            CONF_ZONE_NUMBER,
+        ),
+        (
+            {
+                "subentry_type": SUBENTRY_TYPE_OUTPUT,
+                "unique_id": "output_1",
+                "title": "Output 1",
+            },
+            {
+                CONF_NAME: "Output 1",
+                CONF_ZONE_TYPE: BinarySensorDeviceClass.SAFETY,
+                CONF_OUTPUT_NUMBER: 1,
+            },
+            CONF_OUTPUT_NUMBER,
+        ),
+        (
+            {
+                "subentry_type": SUBENTRY_TYPE_SWITCHABLE_OUTPUT,
+                "unique_id": "switchable_output_1",
+                "title": "Switchable Output 1",
+            },
+            {
+                CONF_NAME: "Switchable Output 1",
+                CONF_SWITCHABLE_OUTPUT_NUMBER: 1,
+            },
+            CONF_SWITCHABLE_OUTPUT_NUMBER,
+        ),
     ],
 )
 async def test_cannot_create_same_subentry(
     hass: HomeAssistant,
     mock_satel: AsyncMock,
     mock_setup_entry: AsyncMock,
-    mock_config_entry_with_subentries: MockConfigEntry,
-    subentry: dict[str, Any],
+    config_entry: MockConfigEntry,
+    subentry: dict[str, any],
+    user_input: dict[str, any],
     error_field: str,
 ) -> None:
     """Test subentry reconfiguration."""
-    mock_config_entry_with_subentries.add_to_hass(hass)
+    config_entry.add_to_hass(hass)
+    config_entry.subentries = {
+        "ABCD": ConfigSubentry(**subentry, **ConfigSubentryData({"data": user_input}))
+    }
 
-    assert await hass.config_entries.async_setup(
-        mock_config_entry_with_subentries.entry_id
-    )
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
 
-    mock_setup_entry.reset_mock()
-
     result = await hass.config_entries.subentries.async_init(
-        (mock_config_entry_with_subentries.entry_id, subentry.subentry_type),
+        (config_entry.entry_id, subentry["subentry_type"]),
         context={"source": SOURCE_USER},
     )
 
@@ -383,21 +570,20 @@ async def test_cannot_create_same_subentry(
     assert result["step_id"] == "user"
 
     result = await hass.config_entries.subentries.async_configure(
-        result["flow_id"], {**subentry.data}
+        result["flow_id"],
+        user_input,
     )
 
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {error_field: "already_configured"}
-    assert len(mock_config_entry_with_subentries.subentries) == 4
-
-    assert len(mock_setup_entry.mock_calls) == 0
+    assert len(config_entry.subentries) == 1
 
 
 async def test_one_config_allowed(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+    hass: HomeAssistant, config_entry: MockConfigEntry
 ) -> None:
     """Test that only one Satel Integra configuration is allowed."""
-    mock_config_entry.add_to_hass(hass)
+    config_entry.add_to_hass(hass)
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}

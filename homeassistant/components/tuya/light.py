@@ -26,7 +26,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import color as color_util
 
 from . import TuyaConfigEntry
-from .const import TUYA_DISCOVERY_NEW, DeviceCategory, DPCode, DPType, WorkMode
+from .const import TUYA_DISCOVERY_NEW, DPCode, DPType, WorkMode
 from .entity import TuyaEntity
 from .models import IntegerTypeData
 from .util import get_dpcode, remap_value
@@ -72,8 +72,9 @@ class TuyaLightEntityDescription(LightEntityDescription):
     )
 
 
-LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
-    DeviceCategory.BZYD: (
+LIGHTS: dict[str, tuple[TuyaLightEntityDescription, ...]] = {
+    # White noise machine
+    "bzyd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -81,14 +82,18 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.CLKG: (
+    # Curtain Switch
+    # https://developer.tuya.com/en/docs/iot/category-clkg?id=Kaiuz0gitil39
+    "clkg": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_BACKLIGHT,
             translation_key="backlight",
             entity_category=EntityCategory.CONFIG,
         ),
     ),
-    DeviceCategory.DC: (
+    # String Lights
+    # https://developer.tuya.com/en/docs/iot/dc?id=Kaof7taxmvadu
+    "dc": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -98,7 +103,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.DD: (
+    # Strip Lights
+    # https://developer.tuya.com/en/docs/iot/dd?id=Kaof804aibg2l
+    "dd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -109,7 +116,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             default_color_type=DEFAULT_COLOR_TYPE_DATA_V2,
         ),
     ),
-    DeviceCategory.DJ: (
+    # Light
+    # https://developer.tuya.com/en/docs/iot/categorydj?id=Kaiuyzy3eheyy
+    "dj": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -127,7 +136,11 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             brightness=DPCode.BRIGHT_VALUE_1,
         ),
     ),
-    DeviceCategory.DSD: (
+    # Filament Light
+    # Based on data from https://github.com/home-assistant/core/issues/106703
+    # Product category mentioned in https://developer.tuya.com/en/docs/iot/oemapp-light?id=Kb77kja5woao6
+    # As at 30/12/23 not documented in https://developer.tuya.com/en/docs/iot/lighting?id=Kaiuyzxq30wmc
+    "dsd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -135,7 +148,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             brightness=DPCode.BRIGHT_VALUE,
         ),
     ),
-    DeviceCategory.FS: (
+    # Fan
+    # https://developer.tuya.com/en/docs/iot/categoryfs?id=Kaiuz1xweel1c
+    "fs": (
         TuyaLightEntityDescription(
             key=DPCode.LIGHT,
             name=None,
@@ -150,7 +165,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             brightness=DPCode.BRIGHT_VALUE_1,
         ),
     ),
-    DeviceCategory.FSD: (
+    # Ceiling Fan Light
+    # https://developer.tuya.com/en/docs/iot/fsd?id=Kaof8eiei4c2v
+    "fsd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -165,7 +182,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             name=None,
         ),
     ),
-    DeviceCategory.FWD: (
+    # Ambient Light
+    # https://developer.tuya.com/en/docs/iot/ambient-light?id=Kaiuz06amhe6g
+    "fwd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -175,7 +194,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.GYD: (
+    # Motion Sensor Light
+    # https://developer.tuya.com/en/docs/iot/gyd?id=Kaof8a8hycfmy
+    "gyd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -185,7 +206,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.HXD: (
+    # Wake Up Light II
+    # Not documented
+    "hxd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             translation_key="light",
@@ -194,7 +217,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             brightness_min=DPCode.BRIGHTNESS_MIN_1,
         ),
     ),
-    DeviceCategory.JSQ: (
+    # Humidifier Light
+    # https://developer.tuya.com/en/docs/iot/categoryjsq?id=Kaiuz1smr440b
+    "jsq": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -203,35 +228,46 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA_HSV,
         ),
     ),
-    DeviceCategory.KG: (
+    # Switch
+    # https://developer.tuya.com/en/docs/iot/s?id=K9gf7o5prgf7s
+    "kg": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_BACKLIGHT,
             translation_key="backlight",
             entity_category=EntityCategory.CONFIG,
         ),
     ),
-    DeviceCategory.KJ: (
+    # Air Purifier
+    # https://developer.tuya.com/en/docs/iot/f?id=K9gf46h2s6dzm
+    "kj": (
         TuyaLightEntityDescription(
             key=DPCode.LIGHT,
             translation_key="backlight",
             entity_category=EntityCategory.CONFIG,
         ),
     ),
-    DeviceCategory.KT: (
+    # Air conditioner
+    # https://developer.tuya.com/en/docs/iot/categorykt?id=Kaiuz0z71ov2n
+    "kt": (
         TuyaLightEntityDescription(
             key=DPCode.LIGHT,
             translation_key="backlight",
             entity_category=EntityCategory.CONFIG,
         ),
     ),
-    DeviceCategory.KS: (
+    # Undocumented tower fan
+    # https://github.com/orgs/home-assistant/discussions/329
+    "ks": (
         TuyaLightEntityDescription(
             key=DPCode.LIGHT,
             translation_key="backlight",
             entity_category=EntityCategory.CONFIG,
         ),
     ),
-    DeviceCategory.MBD: (
+    # Unknown light product
+    # Found as VECINO RGBW as provided by diagnostics
+    # Not documented
+    "mbd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -240,7 +276,10 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.QJDCZ: (
+    # Unknown product with light capabilities
+    # Fond in some diffusers, plugs and PIR flood lights
+    # Not documented
+    "qjdcz": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -249,14 +288,18 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.QN: (
+    # Heater
+    # https://developer.tuya.com/en/docs/iot/categoryqn?id=Kaiuz18kih0sm
+    "qn": (
         TuyaLightEntityDescription(
             key=DPCode.LIGHT,
             translation_key="backlight",
             entity_category=EntityCategory.CONFIG,
         ),
     ),
-    DeviceCategory.SP: (
+    # Smart Camera
+    # https://developer.tuya.com/en/docs/iot/categorysp?id=Kaiuz35leyo12
+    "sp": (
         TuyaLightEntityDescription(
             key=DPCode.FLOODLIGHT_SWITCH,
             brightness=DPCode.FLOODLIGHT_LIGHTNESS,
@@ -268,14 +311,18 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             entity_category=EntityCategory.CONFIG,
         ),
     ),
-    DeviceCategory.SZ: (
+    # Smart Gardening system
+    # https://developer.tuya.com/en/docs/iot/categorysz?id=Kaiuz4e6h7up0
+    "sz": (
         TuyaLightEntityDescription(
             key=DPCode.LIGHT,
             brightness=DPCode.BRIGHT_VALUE,
             translation_key="light",
         ),
     ),
-    DeviceCategory.TGKG: (
+    # Dimmer Switch
+    # https://developer.tuya.com/en/docs/iot/categorytgkg?id=Kaiuz0ktx7m0o
+    "tgkg": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED_1,
             translation_key="indexed_light",
@@ -301,7 +348,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             brightness_min=DPCode.BRIGHTNESS_MIN_3,
         ),
     ),
-    DeviceCategory.TGQ: (
+    # Dimmer
+    # https://developer.tuya.com/en/docs/iot/tgq?id=Kaof8ke9il4k4
+    "tgq": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             translation_key="light",
@@ -322,7 +371,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             brightness=DPCode.BRIGHT_VALUE_2,
         ),
     ),
-    DeviceCategory.TYD: (
+    # Outdoor Flood Light
+    # Not documented
+    "tyd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -332,7 +383,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.TYNDJ: (
+    # Solar Light
+    # https://developer.tuya.com/en/docs/iot/tynd?id=Kaof8j02e1t98
+    "tyndj": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -342,7 +395,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             color_data=DPCode.COLOUR_DATA,
         ),
     ),
-    DeviceCategory.XDD: (
+    # Ceiling Light
+    # https://developer.tuya.com/en/docs/iot/ceiling-light?id=Kaiuz03xxfc4r
+    "xdd": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_LED,
             name=None,
@@ -356,7 +411,9 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
             translation_key="night_light",
         ),
     ),
-    DeviceCategory.YKQ: (
+    # Remote Control
+    # https://developer.tuya.com/en/docs/iot/ykq?id=Kaof8ljn81aov
+    "ykq": (
         TuyaLightEntityDescription(
             key=DPCode.SWITCH_CONTROLLER,
             name=None,
@@ -369,16 +426,19 @@ LIGHTS: dict[DeviceCategory, tuple[TuyaLightEntityDescription, ...]] = {
 
 # Socket (duplicate of `kg`)
 # https://developer.tuya.com/en/docs/iot/s?id=K9gf7o5prgf7s
-LIGHTS[DeviceCategory.CZ] = LIGHTS[DeviceCategory.KG]
+LIGHTS["cz"] = LIGHTS["kg"]
 
 # Power Socket (duplicate of `kg`)
-LIGHTS[DeviceCategory.PC] = LIGHTS[DeviceCategory.KG]
+# https://developer.tuya.com/en/docs/iot/s?id=K9gf7o5prgf7s
+LIGHTS["pc"] = LIGHTS["kg"]
 
 # Smart Camera - Low power consumption camera (duplicate of `sp`)
-LIGHTS[DeviceCategory.DGHSXJ] = LIGHTS[DeviceCategory.SP]
+# Undocumented, see https://github.com/home-assistant/core/issues/132844
+LIGHTS["dghsxj"] = LIGHTS["sp"]
 
 # Dimmer (duplicate of `tgq`)
-LIGHTS[DeviceCategory.TDQ] = LIGHTS[DeviceCategory.TGQ]
+# https://developer.tuya.com/en/docs/iot/tgq?id=Kaof8ke9il4k4
+LIGHTS["tdq"] = LIGHTS["tgq"]
 
 
 @dataclass
@@ -410,24 +470,24 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up tuya light dynamically through tuya discovery."""
-    manager = entry.runtime_data.manager
+    hass_data = entry.runtime_data
 
     @callback
     def async_discover_device(device_ids: list[str]):
         """Discover and add a discovered tuya light."""
         entities: list[TuyaLightEntity] = []
         for device_id in device_ids:
-            device = manager.device_map[device_id]
+            device = hass_data.manager.device_map[device_id]
             if descriptions := LIGHTS.get(device.category):
                 entities.extend(
-                    TuyaLightEntity(device, manager, description)
+                    TuyaLightEntity(device, hass_data.manager, description)
                     for description in descriptions
                     if description.key in device.status
                 )
 
         async_add_entities(entities)
 
-    async_discover_device([*manager.device_map])
+    async_discover_device([*hass_data.manager.device_map])
 
     entry.async_on_unload(
         async_dispatcher_connect(hass, TUYA_DISCOVERY_NEW, async_discover_device)

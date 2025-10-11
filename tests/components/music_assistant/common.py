@@ -186,15 +186,15 @@ async def trigger_subscription_callback(
         ):
             continue
 
-        mass_event = MassEvent(
+        event = MassEvent(
             event=event,
             object_id=object_id,
             data=data,
         )
         if inspect.iscoroutinefunction(cb_func):
-            await cb_func(mass_event)
+            await cb_func(event)
         else:
-            cb_func(mass_event)
+            cb_func(event)
 
     await hass.async_block_till_done()
 

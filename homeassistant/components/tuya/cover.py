@@ -20,7 +20,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import TuyaConfigEntry
-from .const import TUYA_DISCOVERY_NEW, DeviceCategory, DPCode, DPType
+from .const import TUYA_DISCOVERY_NEW, DPCode, DPType
 from .entity import TuyaEntity
 from .models import EnumTypeData, IntegerTypeData
 from .util import get_dpcode
@@ -30,7 +30,7 @@ from .util import get_dpcode
 class TuyaCoverEntityDescription(CoverEntityDescription):
     """Describe an Tuya cover entity."""
 
-    current_state: DPCode | tuple[DPCode, ...] | None = None
+    current_state: DPCode | None = None
     current_state_inverse: bool = False
     current_position: DPCode | tuple[DPCode, ...] | None = None
     set_position: DPCode | None = None
@@ -40,8 +40,10 @@ class TuyaCoverEntityDescription(CoverEntityDescription):
     motor_reverse_mode: DPCode | None = None
 
 
-COVERS: dict[DeviceCategory, tuple[TuyaCoverEntityDescription, ...]] = {
-    DeviceCategory.CKMKZQ: (
+COVERS: dict[str, tuple[TuyaCoverEntityDescription, ...]] = {
+    # Garage Door Opener
+    # https://developer.tuya.com/en/docs/iot/categoryckmkzq?id=Kaiuz0ipcboee
+    "ckmkzq": (
         TuyaCoverEntityDescription(
             key=DPCode.SWITCH_1,
             translation_key="indexed_door",
@@ -67,11 +69,14 @@ COVERS: dict[DeviceCategory, tuple[TuyaCoverEntityDescription, ...]] = {
             device_class=CoverDeviceClass.GARAGE,
         ),
     ),
-    DeviceCategory.CL: (
+    # Curtain
+    # Note: Multiple curtains isn't documented
+    # https://developer.tuya.com/en/docs/iot/categorycl?id=Kaiuz1hnpo7df
+    "cl": (
         TuyaCoverEntityDescription(
             key=DPCode.CONTROL,
             translation_key="curtain",
-            current_state=(DPCode.SITUATION_SET, DPCode.CONTROL),
+            current_state=DPCode.SITUATION_SET,
             current_position=(DPCode.PERCENT_STATE, DPCode.PERCENT_CONTROL),
             set_position=DPCode.PERCENT_CONTROL,
             device_class=CoverDeviceClass.CURTAIN,
@@ -112,7 +117,9 @@ COVERS: dict[DeviceCategory, tuple[TuyaCoverEntityDescription, ...]] = {
             device_class=CoverDeviceClass.BLIND,
         ),
     ),
-    DeviceCategory.CLKG: (
+    # Curtain Switch
+    # https://developer.tuya.com/en/docs/iot/category-clkg?id=Kaiuz0gitil39
+    "clkg": (
         TuyaCoverEntityDescription(
             key=DPCode.CONTROL,
             translation_key="curtain",
@@ -131,7 +138,9 @@ COVERS: dict[DeviceCategory, tuple[TuyaCoverEntityDescription, ...]] = {
             device_class=CoverDeviceClass.CURTAIN,
         ),
     ),
-    DeviceCategory.JDCLJQR: (
+    # Curtain Robot
+    # Note: Not documented
+    "jdcljqr": (
         TuyaCoverEntityDescription(
             key=DPCode.CONTROL,
             translation_key="curtain",
@@ -149,17 +158,17 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Tuya cover dynamically through Tuya discovery."""
-    manager = entry.runtime_data.manager
+    hass_data = entry.runtime_data
 
     @callback
     def async_discover_device(device_ids: list[str]) -> None:
         """Discover and add a discovered tuya cover."""
         entities: list[TuyaCoverEntity] = []
         for device_id in device_ids:
-            device = manager.device_map[device_id]
+            device = hass_data.manager.device_map[device_id]
             if descriptions := COVERS.get(device.category):
                 entities.extend(
-                    TuyaCoverEntity(device, manager, description)
+                    TuyaCoverEntity(device, hass_data.manager, description)
                     for description in descriptions
                     if (
                         description.key in device.function
@@ -169,7 +178,7 @@ async def async_setup_entry(
 
         async_add_entities(entities)
 
-    async_discover_device([*manager.device_map])
+    async_discover_device([*hass_data.manager.device_map])
 
     entry.async_on_unload(
         async_dispatcher_connect(hass, TUYA_DISCOVERY_NEW, async_discover_device)
@@ -180,7 +189,6 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
     """Tuya Cover Device."""
 
     _current_position: IntegerTypeData | None = None
-    _current_state: DPCode | None = None
     _set_position: IntegerTypeData | None = None
     _tilt: IntegerTypeData | None = None
     _motor_reverse_mode_enum: EnumTypeData | None = None
@@ -213,8 +221,6 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
                     self._attr_supported_features |= CoverEntityFeature.CLOSE
                 if description.stop_instruction_value in enum_type.range:
                     self._attr_supported_features |= CoverEntityFeature.STOP
-
-        self._current_state = get_dpcode(self.device, description.current_state)
 
         # Determine type to use for setting the position
         if int_type := self.find_dpcode(
@@ -251,10 +257,11 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
             self._motor_reverse_mode_enum = enum_type
 
     @property
-    def _is_position_reversed(self) -> bool:
-        """Check if the cover position and direction should be reversed."""
-        # The default is True
-        # Having motor_reverse_mode == "back" cancels the inversion
+    def _is_motor_forward(self) -> bool:
+        """Check if the cover direction should be reversed based on motor_reverse_mode.
+
+        If the motor is "forward" (=default) then the positions need to be reversed.
+        """
         return not (
             self._motor_reverse_mode_enum
             and self.device.status.get(self._motor_reverse_mode_enum.dpcode) == "back"
@@ -271,7 +278,7 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
 
         return round(
             self._current_position.remap_value_to(
-                position, 0, 100, reverse=self._is_position_reversed
+                position, 0, 100, reverse=self._is_motor_forward
             )
         )
 
@@ -292,18 +299,21 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
     @property
     def is_closed(self) -> bool | None:
         """Return true if cover is closed."""
-        # If it's available, prefer the position over the current state
-        if (position := self.current_cover_position) is not None:
-            return position == 0
-
         if (
-            self._current_state is not None
-            and (current_state := self.device.status.get(self._current_state))
+            self.entity_description.current_state is not None
+            and (
+                current_state := self.device.status.get(
+                    self.entity_description.current_state
+                )
+            )
             is not None
         ):
             return self.entity_description.current_state_inverse is not (
                 current_state in (True, "fully_close")
             )
+
+        if (position := self.current_cover_position) is not None:
+            return position == 0
 
         return None
 
@@ -325,7 +335,7 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
                     "code": self._set_position.dpcode,
                     "value": round(
                         self._set_position.remap_value_from(
-                            100, 0, 100, reverse=self._is_position_reversed
+                            100, 0, 100, reverse=self._is_motor_forward
                         ),
                     ),
                 }
@@ -351,7 +361,7 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
                     "code": self._set_position.dpcode,
                     "value": round(
                         self._set_position.remap_value_from(
-                            0, 0, 100, reverse=self._is_position_reversed
+                            0, 0, 100, reverse=self._is_motor_forward
                         ),
                     ),
                 }
@@ -374,7 +384,7 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
                             kwargs[ATTR_POSITION],
                             0,
                             100,
-                            reverse=self._is_position_reversed,
+                            reverse=self._is_motor_forward,
                         )
                     ),
                 }
@@ -407,7 +417,7 @@ class TuyaCoverEntity(TuyaEntity, CoverEntity):
                             kwargs[ATTR_TILT_POSITION],
                             0,
                             100,
-                            reverse=self._is_position_reversed,
+                            reverse=self._is_motor_forward,
                         )
                     ),
                 }

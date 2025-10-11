@@ -19,8 +19,7 @@
         "done": true,
         "errors": [],
         "created": "2025-05-14T08:56:22.807078+00:00",
-        "child_jobs": [],
-        "extra": null
+        "child_jobs": []
       },
       {
         "name": "backup_store_addons",
@@ -58,8 +57,7 @@
               }
             ],
             "created": "2025-05-14T08:56:22.844160+00:00",
-            "child_jobs": [],
-            "extra": null
+            "child_jobs": []
           },
           {
             "name": "backup_addon_save",
@@ -76,11 +74,9 @@
               }
             ],
             "created": "2025-05-14T08:56:22.850376+00:00",
-            "child_jobs": [],
-            "extra": null
+            "child_jobs": []
           }
-        ],
-        "extra": null
+        ]
       },
       {
         "name": "backup_store_folders",
@@ -123,8 +119,7 @@
               }
             ],
             "created": "2025-05-14T08:56:22.858385+00:00",
-            "child_jobs": [],
-            "extra": null
+            "child_jobs": []
           },
           {
             "name": "backup_folder_save",
@@ -141,8 +136,7 @@
               }
             ],
             "created": "2025-05-14T08:56:22.859973+00:00",
-            "child_jobs": [],
-            "extra": null
+            "child_jobs": []
           },
           {
             "name": "backup_folder_save",
@@ -159,13 +153,10 @@
               }
             ],
             "created": "2025-05-14T08:56:22.860792+00:00",
-            "child_jobs": [],
-            "extra": null
+            "child_jobs": []
           }
-        ],
-        "extra": null
+        ]
       }
-    ],
-    "extra": null
+    ]
   }
 }

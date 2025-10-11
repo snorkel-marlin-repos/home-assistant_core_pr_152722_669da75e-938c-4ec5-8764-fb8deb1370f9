@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 from synology_dsm.api.core.external_usb import (
     SynoCoreExternalUSB,
@@ -345,8 +345,7 @@ async def async_setup_entry(
     api = data.api
     coordinator = data.coordinator_central
     storage = api.storage
-    if TYPE_CHECKING:
-        assert storage is not None
+    assert storage is not None
     known_usb_devices: set[str] = set()
 
     def _check_usb_devices() -> None:
@@ -505,8 +504,7 @@ class SynoDSMExternalUSBSensor(SynologyDSMDeviceEntity, SynoDSMSensor):
     def native_value(self) -> StateType:
         """Return the state."""
         external_usb = self._api.external_usb
-        if TYPE_CHECKING:
-            assert external_usb is not None
+        assert external_usb is not None
         if "device" in self.entity_description.key:
             for device in external_usb.get_devices.values():
                 if device.device_name == self._device_id:
@@ -524,22 +522,6 @@ class SynoDSMExternalUSBSensor(SynologyDSMDeviceEntity, SynoDSMSensor):
             return None
 
         return attr  # type: ignore[no-any-return]
-
-    @property
-    def available(self) -> bool:
-        """Return True if entity is available."""
-        external_usb = self._api.external_usb
-        assert external_usb is not None
-        if "device" in self.entity_description.key:
-            for device in external_usb.get_devices.values():
-                if device.device_name == self._device_id:
-                    return super().available
-        elif "partition" in self.entity_description.key:
-            for device in external_usb.get_devices.values():
-                for partition in device.device_partitions.values():
-                    if partition.partition_title == self._device_id:
-                        return super().available
-        return False
 
 
 class SynoDSMInfoSensor(SynoDSMSensor):

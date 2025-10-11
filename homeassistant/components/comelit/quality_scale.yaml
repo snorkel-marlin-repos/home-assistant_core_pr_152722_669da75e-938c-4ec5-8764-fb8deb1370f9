@@ -57,7 +57,9 @@ rules:
   docs-supported-functions: done
   docs-troubleshooting: done
   docs-use-cases: done
-  dynamic-devices: done
+  dynamic-devices:
+    status: todo
+    comment: missing implementation
   entity-category:
     status: exempt
     comment: no config or diagnostic entities

@@ -1,6 +1,6 @@
 {
   "domain": "logbook",
-  "name": "Activity",
+  "name": "Logbook",
   "codeowners": ["@home-assistant/core"],
   "dependencies": ["frontend", "http", "recorder"],
   "documentation": "https://www.home-assistant.io/integrations/logbook",

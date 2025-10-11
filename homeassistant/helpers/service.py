@@ -60,7 +60,7 @@ from . import (
     template,
     translation,
 )
-from .deprecation import deprecated_class, deprecated_function, deprecated_hass_argument
+from .deprecation import deprecated_class, deprecated_function
 from .selector import TargetSelector
 from .typing import ConfigType, TemplateVarsType, VolDictType, VolSchemaType
 
@@ -379,21 +379,22 @@ def async_prepare_call_from_config(
     }
 
 
-@deprecated_hass_argument(breaks_in_ha_version="2026.10")
+@bind_hass
 def extract_entity_ids(
-    service_call: ServiceCall, expand_group: bool = True
+    hass: HomeAssistant, service_call: ServiceCall, expand_group: bool = True
 ) -> set[str]:
     """Extract a list of entity ids from a service call.
 
     Will convert group entity ids to the entity ids it represents.
     """
     return asyncio.run_coroutine_threadsafe(
-        async_extract_entity_ids(service_call, expand_group), service_call.hass.loop
+        async_extract_entity_ids(hass, service_call, expand_group), hass.loop
     ).result()
 
 
-@deprecated_hass_argument(breaks_in_ha_version="2026.10")
+@bind_hass
 async def async_extract_entities[_EntityT: Entity](
+    hass: HomeAssistant,
     entities: Iterable[_EntityT],
     service_call: ServiceCall,
     expand_group: bool = True,
@@ -409,7 +410,7 @@ async def async_extract_entities[_EntityT: Entity](
 
     selector_data = target_helpers.TargetSelectorData(service_call.data)
     referenced = target_helpers.async_extract_referenced_entity_ids(
-        service_call.hass, selector_data, expand_group
+        hass, selector_data, expand_group
     )
     combined = referenced.referenced | referenced.indirectly_referenced
 
@@ -431,9 +432,9 @@ async def async_extract_entities[_EntityT: Entity](
     return found
 
 
-@deprecated_hass_argument(breaks_in_ha_version="2026.10")
+@bind_hass
 async def async_extract_entity_ids(
-    service_call: ServiceCall, expand_group: bool = True
+    hass: HomeAssistant, service_call: ServiceCall, expand_group: bool = True
 ) -> set[str]:
     """Extract a set of entity ids from a service call.
 
@@ -441,7 +442,7 @@ async def async_extract_entity_ids(
     """
     selector_data = target_helpers.TargetSelectorData(service_call.data)
     referenced = target_helpers.async_extract_referenced_entity_ids(
-        service_call.hass, selector_data, expand_group
+        hass, selector_data, expand_group
     )
     return referenced.referenced | referenced.indirectly_referenced
 
@@ -462,17 +463,17 @@ def async_extract_referenced_entity_ids(
     return SelectedEntities(**dataclasses.asdict(selected))
 
 
-@deprecated_hass_argument(breaks_in_ha_version="2026.10")
+@bind_hass
 async def async_extract_config_entry_ids(
-    service_call: ServiceCall, expand_group: bool = True
+    hass: HomeAssistant, service_call: ServiceCall, expand_group: bool = True
 ) -> set[str]:
     """Extract referenced config entry ids from a service call."""
     selector_data = target_helpers.TargetSelectorData(service_call.data)
     referenced = target_helpers.async_extract_referenced_entity_ids(
-        service_call.hass, selector_data, expand_group
+        hass, selector_data, expand_group
     )
-    ent_reg = entity_registry.async_get(service_call.hass)
-    dev_reg = device_registry.async_get(service_call.hass)
+    ent_reg = entity_registry.async_get(hass)
+    dev_reg = device_registry.async_get(hass)
     config_entry_ids: set[str] = set()
 
     # Some devices may have no entities
@@ -491,7 +492,7 @@ async def async_extract_config_entry_ids(
     return config_entry_ids
 
 
-def _load_services_file(integration: Integration) -> JSON_TYPE:
+def _load_services_file(hass: HomeAssistant, integration: Integration) -> JSON_TYPE:
     """Load services file for an integration."""
     try:
         return cast(
@@ -514,10 +515,12 @@ def _load_services_file(integration: Integration) -> JSON_TYPE:
         return {}
 
 
-def _load_services_files(integrations: Iterable[Integration]) -> dict[str, JSON_TYPE]:
+def _load_services_files(
+    hass: HomeAssistant, integrations: Iterable[Integration]
+) -> dict[str, JSON_TYPE]:
     """Load service files for multiple integrations."""
     return {
-        integration.domain: _load_services_file(integration)
+        integration.domain: _load_services_file(hass, integration)
         for integration in integrations
     }
 
@@ -583,7 +586,7 @@ async def async_get_all_descriptions(
 
         if integrations:
             loaded = await hass.async_add_executor_job(
-                _load_services_files, integrations
+                _load_services_files, hass, integrations
             )
 
     # Load translations for all service domains
@@ -992,10 +995,10 @@ def async_register_admin_service(
     )
 
 
-@deprecated_hass_argument(breaks_in_ha_version="2026.10")
+@bind_hass
 @callback
 def verify_domain_control(
-    domain: str,
+    hass: HomeAssistant, domain: str
 ) -> Callable[[Callable[[ServiceCall], Any]], Callable[[ServiceCall], Any]]:
     """Ensure permission to access any entity under domain in service call."""
 
@@ -1011,7 +1014,6 @@ def verify_domain_control(
             if not call.context.user_id:
                 return await service_handler(call)
 
-            hass = call.hass
             user = await hass.auth.async_get_user(call.context.user_id)
 
             if user is None:

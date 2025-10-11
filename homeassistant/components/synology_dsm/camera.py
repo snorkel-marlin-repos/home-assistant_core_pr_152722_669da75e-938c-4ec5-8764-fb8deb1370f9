@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
-from typing import TYPE_CHECKING
 
 from synology_dsm.api.surveillance_station import SynoCamera, SynoSurveillanceStation
 from synology_dsm.exceptions import (
@@ -95,8 +94,7 @@ class SynoDSMCamera(SynologyDSMBaseEntity[SynologyDSMCameraUpdateCoordinator], C
     def device_info(self) -> DeviceInfo:
         """Return the device information."""
         information = self._api.information
-        if TYPE_CHECKING:
-            assert information is not None
+        assert information is not None
         return DeviceInfo(
             identifiers={(DOMAIN, f"{information.serial}_{self.camera_data.id}")},
             name=self.camera_data.name,
@@ -131,8 +129,7 @@ class SynoDSMCamera(SynologyDSMBaseEntity[SynologyDSMCameraUpdateCoordinator], C
                 _LOGGER.debug("Update stream URL for camera %s", self.camera_data.name)
                 self.stream.update_source(url)
 
-        if TYPE_CHECKING:
-            assert self.platform.config_entry
+        assert self.platform.config_entry
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass,
@@ -156,8 +153,7 @@ class SynoDSMCamera(SynologyDSMBaseEntity[SynologyDSMCameraUpdateCoordinator], C
         )
         if not self.available:
             return None
-        if TYPE_CHECKING:
-            assert self._api.surveillance_station is not None
+        assert self._api.surveillance_station is not None
         try:
             return await self._api.surveillance_station.get_camera_image(
                 self.entity_description.camera_id, self.snapshot_quality
@@ -191,8 +187,7 @@ class SynoDSMCamera(SynologyDSMBaseEntity[SynologyDSMCameraUpdateCoordinator], C
             "SynoDSMCamera.enable_motion_detection(%s)",
             self.camera_data.name,
         )
-        if TYPE_CHECKING:
-            assert self._api.surveillance_station is not None
+        assert self._api.surveillance_station is not None
         await self._api.surveillance_station.enable_motion_detection(
             self.entity_description.camera_id
         )
@@ -203,8 +198,7 @@ class SynoDSMCamera(SynologyDSMBaseEntity[SynologyDSMCameraUpdateCoordinator], C
             "SynoDSMCamera.disable_motion_detection(%s)",
             self.camera_data.name,
         )
-        if TYPE_CHECKING:
-            assert self._api.surveillance_station is not None
+        assert self._api.surveillance_station is not None
         await self._api.surveillance_station.disable_motion_detection(
             self.entity_description.camera_id
         )
