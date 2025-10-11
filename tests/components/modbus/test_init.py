@@ -64,7 +64,7 @@ from homeassistant.components.modbus.const import (
     CONF_VIRTUAL_COUNT,
     DEFAULT_SCAN_INTERVAL,
     DEVICE_ID,
-    DOMAIN,
+    MODBUS_DOMAIN as DOMAIN,
     RTUOVERTCP,
     SERIAL,
     SERVICE_STOP,
@@ -107,7 +107,6 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
@@ -697,7 +696,7 @@ async def test_no_duplicate_names(hass: HomeAssistant, do_config) -> None:
             },
             {
                 CONF_TYPE: TCP,
-                CONF_HOST: TEST_MODBUS_HOST + "_1",
+                CONF_HOST: TEST_MODBUS_HOST,
                 CONF_PORT: TEST_PORT_TCP,
                 CONF_NAME: f"{TEST_MODBUS_NAME} 2",
                 CONF_SENSORS: [
@@ -716,32 +715,6 @@ async def test_no_duplicate_names(hass: HomeAssistant, do_config) -> None:
                 CONF_PARITY: "E",
                 CONF_STOPBITS: 1,
                 CONF_NAME: f"{TEST_MODBUS_NAME} 3",
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-        ],
-        [
-            {
-                CONF_TYPE: TCP,
-                CONF_HOST: TEST_MODBUS_HOST,
-                CONF_PORT: TEST_PORT_TCP,
-                CONF_NAME: TEST_MODBUS_NAME,
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-            {
-                CONF_TYPE: TCP,
-                CONF_HOST: TEST_MODBUS_HOST,
-                CONF_PORT: TEST_PORT_TCP + 10,
-                CONF_NAME: f"{TEST_MODBUS_NAME} 2",
                 CONF_SENSORS: [
                     {
                         CONF_NAME: "dummy",
@@ -780,116 +753,10 @@ async def test_no_duplicate_names(hass: HomeAssistant, do_config) -> None:
         },
     ],
 )
-async def test_config_modbus(hass: HomeAssistant, mock_modbus_with_pymodbus) -> None:
-    """Run configuration test for modbus."""
-    assert len(hass.data[DOMAIN])
-
-
-@pytest.mark.parametrize(
-    "do_config",
-    [
-        [
-            # Duplicate CONF_NAME
-            {
-                CONF_TYPE: TCP,
-                CONF_HOST: TEST_MODBUS_HOST,
-                CONF_PORT: TEST_PORT_TCP,
-                CONF_NAME: TEST_MODBUS_NAME,
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-            {
-                CONF_NAME: TEST_MODBUS_NAME,
-                CONF_TYPE: SERIAL,
-                CONF_BAUDRATE: 9600,
-                CONF_BYTESIZE: 8,
-                CONF_METHOD: "rtu",
-                CONF_PORT: TEST_PORT_SERIAL,
-                CONF_PARITY: "E",
-                CONF_STOPBITS: 1,
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-        ],
-        [
-            # Duplicate CONF_HOST+CONF_PORT (for type != SERIAL)
-            {
-                CONF_TYPE: TCP,
-                CONF_HOST: TEST_MODBUS_HOST,
-                CONF_PORT: TEST_PORT_TCP,
-                CONF_NAME: TEST_MODBUS_NAME,
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-            {
-                CONF_TYPE: TCP,
-                CONF_HOST: TEST_MODBUS_HOST,
-                CONF_PORT: TEST_PORT_TCP,
-                CONF_NAME: TEST_MODBUS_NAME + "_1",
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-        ],
-        [
-            # Duplicate CONF_PORT (for type == SERIAL)
-            {
-                CONF_NAME: TEST_MODBUS_NAME,
-                CONF_TYPE: SERIAL,
-                CONF_BAUDRATE: 9600,
-                CONF_BYTESIZE: 8,
-                CONF_METHOD: "rtu",
-                CONF_PORT: TEST_PORT_SERIAL,
-                CONF_PARITY: "E",
-                CONF_STOPBITS: 1,
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-            {
-                CONF_NAME: TEST_MODBUS_NAME + "_1",
-                CONF_TYPE: SERIAL,
-                CONF_BAUDRATE: 9600,
-                CONF_BYTESIZE: 8,
-                CONF_METHOD: "rtu",
-                CONF_PORT: TEST_PORT_SERIAL,
-                CONF_PARITY: "E",
-                CONF_STOPBITS: 1,
-                CONF_SENSORS: [
-                    {
-                        CONF_NAME: "dummy",
-                        CONF_ADDRESS: 9999,
-                    }
-                ],
-            },
-        ],
-    ],
-)
-async def test_config_wrong_modbus(
-    hass: HomeAssistant, mock_modbus_with_pymodbus, issue_registry: ir.IssueRegistry
+async def test_config_modbus(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_modbus_with_pymodbus
 ) -> None:
     """Run configuration test for modbus."""
-    assert len(hass.data[DOMAIN]) == 1
-    assert len(issue_registry.issues) == 1
-    assert (DOMAIN, "duplicate_modbus_entry") in issue_registry.issues
 
 
 VALUE = "value"

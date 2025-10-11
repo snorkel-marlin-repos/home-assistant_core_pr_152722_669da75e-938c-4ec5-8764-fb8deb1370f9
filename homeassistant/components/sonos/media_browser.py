@@ -378,7 +378,7 @@ async def root_payload(
             children.extend(item.children)
         else:
             children.append(item)
-    except BrowseError:
+    except media_source.BrowseError:
         pass
 
     if len(children) == 1:

@@ -102,9 +102,6 @@
       },
       "volume": {
         "name": "Volume"
-      },
-      "water_amount": {
-        "name": "Water flow level"
       }
     },
     "sensor": {
@@ -155,10 +152,8 @@
       "station_state": {
         "name": "Station state",
         "state": {
-          "drying_mop": "Drying mop",
           "idle": "[%key:common::state::idle%]",
-          "emptying_dustbin": "Emptying dustbin",
-          "washing_mop": "Washing mop"
+          "emptying_dustbin": "Emptying dustbin"
         }
       },
       "stats_area": {
@@ -179,7 +174,7 @@
     },
     "select": {
       "water_amount": {
-        "name": "[%key:component::ecovacs::entity::number::water_amount::name%]",
+        "name": "Water flow level",
         "state": {
           "high": "[%key:common::state::high%]",
           "low": "[%key:common::state::low%]",

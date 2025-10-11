@@ -78,21 +78,6 @@
         "name": "[%key:common::action::stop%]"
       }
     },
-    "climate": {
-      "air_conditioner": {
-        "state_attributes": {
-          "preset_mode": {
-            "state": {
-              "wind_free": "WindFree",
-              "wind_free_sleep": "WindFree sleep",
-              "quiet": "Quiet",
-              "long_wind": "Long wind",
-              "smart": "Smart"
-            }
-          }
-        }
-      }
-    },
     "event": {
       "button": {
         "state": {
@@ -156,9 +141,9 @@
         "state": {
           "off": "[%key:common::state::off%]",
           "on": "[%key:common::state::on%]",
-          "low": "[%key:common::state::low%]",
+          "low": "Low",
           "mid": "Mid",
-          "high": "[%key:common::state::high%]",
+          "high": "High",
           "extra_high": "Extra high"
         }
       },
@@ -209,7 +194,7 @@
         "state": {
           "none": "None",
           "heavy": "Heavy",
-          "normal": "[%key:common::state::normal%]",
+          "normal": "Normal",
           "light": "Light",
           "extra_light": "Extra light",
           "extra_heavy": "Extra heavy",
@@ -641,7 +626,7 @@
         "name": "Power freeze"
       },
       "auto_cycle_link": {
-        "name": "Auto Cycle Link"
+        "name": "Auto cycle link"
       },
       "sanitize": {
         "name": "Sanitize"

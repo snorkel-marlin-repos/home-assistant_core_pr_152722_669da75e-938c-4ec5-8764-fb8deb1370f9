@@ -1,19 +1,14 @@
-"""Config flow for TOLO integration."""
+"""Config flow for tolo."""
 
 from __future__ import annotations
 
 import logging
-from types import MappingProxyType
 from typing import Any
 
 from tololib import ToloClient, ToloCommunicationError
 import voluptuous as vol
 
-from homeassistant.config_entries import (
-    SOURCE_RECONFIGURE,
-    ConfigFlow,
-    ConfigFlowResult,
-)
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
@@ -22,19 +17,13 @@ from .const import DEFAULT_NAME, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-CONFIG_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST): str,
-    }
-)
 
-
-class ToloConfigFlow(ConfigFlow, domain=DOMAIN):
-    """ConfigFlow for the TOLO Integration."""
+class ToloSaunaConfigFlow(ConfigFlow, domain=DOMAIN):
+    """ConfigFlow for TOLO Sauna."""
 
     VERSION = 1
 
-    _dhcp_discovery_info: DhcpServiceInfo | None = None
+    _discovered_host: str
 
     @staticmethod
     def _check_device_availability(host: str) -> bool:
@@ -48,7 +37,7 @@ class ToloConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Handle a config flow initialized by the user."""
+        """Handle a flow initialized by the user."""
         errors = {}
 
         if user_input is not None:
@@ -58,35 +47,18 @@ class ToloConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._check_device_availability, user_input[CONF_HOST]
             )
 
-            if device_available:
-                if self.source == SOURCE_RECONFIGURE:
-                    return self.async_update_reload_and_abort(
-                        self._get_reconfigure_entry(), data_updates=user_input
-                    )
-                return self.async_create_entry(title=DEFAULT_NAME, data=user_input)
-
-            errors["base"] = "cannot_connect"
-
-        schema_values: dict[str, Any] | MappingProxyType[str, Any] = {}
-        if user_input is not None:
-            schema_values = user_input
-        elif self.source == SOURCE_RECONFIGURE:
-            schema_values = self._get_reconfigure_entry().data
+            if not device_available:
+                errors["base"] = "cannot_connect"
+            else:
+                return self.async_create_entry(
+                    title=DEFAULT_NAME, data={CONF_HOST: user_input[CONF_HOST]}
+                )
 
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(
-                CONFIG_SCHEMA,
-                schema_values,
-            ),
+            data_schema=vol.Schema({vol.Required(CONF_HOST): str}),
             errors=errors,
         )
-
-    async def async_step_reconfigure(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Handle a reconfiguration config flow initialized by the user."""
-        return await self.async_step_user(user_input)
 
     async def async_step_dhcp(
         self, discovery_info: DhcpServiceInfo
@@ -101,7 +73,7 @@ class ToloConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
         if device_available:
-            self._dhcp_discovery_info = discovery_info
+            self._discovered_host = discovery_info.ip
             return await self.async_step_confirm()
         return self.async_abort(reason="not_tolo_device")
 
@@ -109,15 +81,13 @@ class ToloConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Handle user-confirmation of discovered node."""
-        assert self._dhcp_discovery_info is not None
-
         if user_input is not None:
-            self._async_abort_entries_match({CONF_HOST: self._dhcp_discovery_info.ip})
+            self._async_abort_entries_match({CONF_HOST: self._discovered_host})
             return self.async_create_entry(
-                title=DEFAULT_NAME, data={CONF_HOST: self._dhcp_discovery_info.ip}
+                title=DEFAULT_NAME, data={CONF_HOST: self._discovered_host}
             )
 
         return self.async_show_form(
             step_id="confirm",
-            description_placeholders={CONF_HOST: self._dhcp_discovery_info.ip},
+            description_placeholders={CONF_HOST: self._discovered_host},
         )

@@ -83,10 +83,7 @@ async def test_if_action_before_sunrise_no_offset(
             automation.DOMAIN: {
                 "id": "sun",
                 "trigger": {"platform": "event", "event_type": "test_event"},
-                "condition": {
-                    "condition": "sun",
-                    "options": {"before": SUN_EVENT_SUNRISE},
-                },
+                "condition": {"condition": "sun", "before": SUN_EVENT_SUNRISE},
                 "action": {"service": "test.automation"},
             }
         },
@@ -159,10 +156,7 @@ async def test_if_action_after_sunrise_no_offset(
             automation.DOMAIN: {
                 "id": "sun",
                 "trigger": {"platform": "event", "event_type": "test_event"},
-                "condition": {
-                    "condition": "sun",
-                    "options": {"after": SUN_EVENT_SUNRISE},
-                },
+                "condition": {"condition": "sun", "after": SUN_EVENT_SUNRISE},
                 "action": {"service": "test.automation"},
             }
         },
@@ -237,10 +231,8 @@ async def test_if_action_before_sunrise_with_offset(
                 "trigger": {"platform": "event", "event_type": "test_event"},
                 "condition": {
                     "condition": "sun",
-                    "options": {
-                        "before": SUN_EVENT_SUNRISE,
-                        "before_offset": "+1:00:00",
-                    },
+                    "before": SUN_EVENT_SUNRISE,
+                    "before_offset": "+1:00:00",
                 },
                 "action": {"service": "test.automation"},
             }
@@ -364,7 +356,8 @@ async def test_if_action_before_sunset_with_offset(
                 "trigger": {"platform": "event", "event_type": "test_event"},
                 "condition": {
                     "condition": "sun",
-                    "options": {"before": "sunset", "before_offset": "+1:00:00"},
+                    "before": "sunset",
+                    "before_offset": "+1:00:00",
                 },
                 "action": {"service": "test.automation"},
             }
@@ -488,7 +481,8 @@ async def test_if_action_after_sunrise_with_offset(
                 "trigger": {"platform": "event", "event_type": "test_event"},
                 "condition": {
                     "condition": "sun",
-                    "options": {"after": SUN_EVENT_SUNRISE, "after_offset": "+1:00:00"},
+                    "after": SUN_EVENT_SUNRISE,
+                    "after_offset": "+1:00:00",
                 },
                 "action": {"service": "test.automation"},
             }
@@ -636,7 +630,8 @@ async def test_if_action_after_sunset_with_offset(
                 "trigger": {"platform": "event", "event_type": "test_event"},
                 "condition": {
                     "condition": "sun",
-                    "options": {"after": "sunset", "after_offset": "+1:00:00"},
+                    "after": "sunset",
+                    "after_offset": "+1:00:00",
                 },
                 "action": {"service": "test.automation"},
             }
@@ -712,7 +707,8 @@ async def test_if_action_after_and_before_during(
                 "trigger": {"platform": "event", "event_type": "test_event"},
                 "condition": {
                     "condition": "sun",
-                    "options": {"after": SUN_EVENT_SUNRISE, "before": SUN_EVENT_SUNSET},
+                    "after": SUN_EVENT_SUNRISE,
+                    "before": SUN_EVENT_SUNSET,
                 },
                 "action": {"service": "test.automation"},
             }
@@ -816,7 +812,8 @@ async def test_if_action_before_or_after_during(
                 "trigger": {"platform": "event", "event_type": "test_event"},
                 "condition": {
                     "condition": "sun",
-                    "options": {"before": SUN_EVENT_SUNRISE, "after": SUN_EVENT_SUNSET},
+                    "before": SUN_EVENT_SUNRISE,
+                    "after": SUN_EVENT_SUNSET,
                 },
                 "action": {"service": "test.automation"},
             }
@@ -944,10 +941,7 @@ async def test_if_action_before_sunrise_no_offset_kotzebue(
             automation.DOMAIN: {
                 "id": "sun",
                 "trigger": {"platform": "event", "event_type": "test_event"},
-                "condition": {
-                    "condition": "sun",
-                    "options": {"before": SUN_EVENT_SUNRISE},
-                },
+                "condition": {"condition": "sun", "before": SUN_EVENT_SUNRISE},
                 "action": {"service": "test.automation"},
             }
         },
@@ -1026,10 +1020,7 @@ async def test_if_action_after_sunrise_no_offset_kotzebue(
             automation.DOMAIN: {
                 "id": "sun",
                 "trigger": {"platform": "event", "event_type": "test_event"},
-                "condition": {
-                    "condition": "sun",
-                    "options": {"after": SUN_EVENT_SUNRISE},
-                },
+                "condition": {"condition": "sun", "after": SUN_EVENT_SUNRISE},
                 "action": {"service": "test.automation"},
             }
         },
@@ -1108,10 +1099,7 @@ async def test_if_action_before_sunset_no_offset_kotzebue(
             automation.DOMAIN: {
                 "id": "sun",
                 "trigger": {"platform": "event", "event_type": "test_event"},
-                "condition": {
-                    "condition": "sun",
-                    "options": {"before": SUN_EVENT_SUNSET},
-                },
+                "condition": {"condition": "sun", "before": SUN_EVENT_SUNSET},
                 "action": {"service": "test.automation"},
             }
         },
@@ -1190,10 +1178,7 @@ async def test_if_action_after_sunset_no_offset_kotzebue(
             automation.DOMAIN: {
                 "id": "sun",
                 "trigger": {"platform": "event", "event_type": "test_event"},
-                "condition": {
-                    "condition": "sun",
-                    "options": {"after": SUN_EVENT_SUNSET},
-                },
+                "condition": {"condition": "sun", "after": SUN_EVENT_SUNSET},
                 "action": {"service": "test.automation"},
             }
         },

@@ -24,7 +24,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import TuyaConfigEntry
-from .const import TUYA_DISCOVERY_NEW, DeviceCategory, DPCode, DPType
+from .const import TUYA_DISCOVERY_NEW, DPCode, DPType
 from .entity import TuyaEntity
 from .models import IntegerTypeData
 from .util import get_dpcode
@@ -48,28 +48,40 @@ class TuyaClimateEntityDescription(ClimateEntityDescription):
     switch_only_hvac_mode: HVACMode
 
 
-CLIMATE_DESCRIPTIONS: dict[DeviceCategory, TuyaClimateEntityDescription] = {
-    DeviceCategory.DBL: TuyaClimateEntityDescription(
+CLIMATE_DESCRIPTIONS: dict[str, TuyaClimateEntityDescription] = {
+    # Electric Fireplace
+    # https://developer.tuya.com/en/docs/iot/f?id=Kacpeobojffop
+    "dbl": TuyaClimateEntityDescription(
         key="dbl",
         switch_only_hvac_mode=HVACMode.HEAT,
     ),
-    DeviceCategory.KT: TuyaClimateEntityDescription(
+    # Air conditioner
+    # https://developer.tuya.com/en/docs/iot/categorykt?id=Kaiuz0z71ov2n
+    "kt": TuyaClimateEntityDescription(
         key="kt",
         switch_only_hvac_mode=HVACMode.COOL,
     ),
-    DeviceCategory.QN: TuyaClimateEntityDescription(
+    # Heater
+    # https://developer.tuya.com/en/docs/iot/f?id=K9gf46epy4j82
+    "qn": TuyaClimateEntityDescription(
         key="qn",
         switch_only_hvac_mode=HVACMode.HEAT,
     ),
-    DeviceCategory.RS: TuyaClimateEntityDescription(
+    # Heater
+    # https://developer.tuya.com/en/docs/iot/categoryrs?id=Kaiuz0nfferyx
+    "rs": TuyaClimateEntityDescription(
         key="rs",
         switch_only_hvac_mode=HVACMode.HEAT,
     ),
-    DeviceCategory.WK: TuyaClimateEntityDescription(
+    # Thermostat
+    # https://developer.tuya.com/en/docs/iot/f?id=K9gf45ld5l0t9
+    "wk": TuyaClimateEntityDescription(
         key="wk",
         switch_only_hvac_mode=HVACMode.HEAT_COOL,
     ),
-    DeviceCategory.WKF: TuyaClimateEntityDescription(
+    # Thermostatic Radiator Valve
+    # Not documented
+    "wkf": TuyaClimateEntityDescription(
         key="wkf",
         switch_only_hvac_mode=HVACMode.HEAT,
     ),
@@ -82,26 +94,26 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Tuya climate dynamically through Tuya discovery."""
-    manager = entry.runtime_data.manager
+    hass_data = entry.runtime_data
 
     @callback
     def async_discover_device(device_ids: list[str]) -> None:
         """Discover and add a discovered Tuya climate."""
         entities: list[TuyaClimateEntity] = []
         for device_id in device_ids:
-            device = manager.device_map[device_id]
+            device = hass_data.manager.device_map[device_id]
             if device and device.category in CLIMATE_DESCRIPTIONS:
                 entities.append(
                     TuyaClimateEntity(
                         device,
-                        manager,
+                        hass_data.manager,
                         CLIMATE_DESCRIPTIONS[device.category],
                         hass.config.units.temperature_unit,
                     )
                 )
         async_add_entities(entities)
 
-    async_discover_device([*manager.device_map])
+    async_discover_device([*hass_data.manager.device_map])
 
     entry.async_on_unload(
         async_dispatcher_connect(hass, TUYA_DISCOVERY_NEW, async_discover_device)

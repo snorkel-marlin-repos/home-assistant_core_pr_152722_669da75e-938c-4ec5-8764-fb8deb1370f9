@@ -169,11 +169,12 @@ async def websocket_list_sentences(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
 ) -> None:
     """List custom registered sentences."""
-    manager = get_agent_manager(hass)
+    agent = get_agent_manager(hass).default_agent
+    assert agent is not None
 
     sentences = []
-    for trigger_details in manager.triggers_details:
-        sentences.extend(trigger_details.sentences)
+    for trigger_data in agent.trigger_sentences:
+        sentences.extend(trigger_data.sentences)
 
     connection.send_result(msg["id"], {"trigger_sentences": sentences})
 

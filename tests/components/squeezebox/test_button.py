@@ -1,23 +1,14 @@
 """Tests for the squeezebox button component."""
 
-from unittest.mock import MagicMock, patch
-
-import pytest
+from unittest.mock import MagicMock
 
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN, SERVICE_PRESS
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 
 
-@pytest.fixture(autouse=True)
-def squeezebox_button_platform():
-    """Only set up the media_player platform for squeezebox tests."""
-    with patch("homeassistant.components.squeezebox.PLATFORMS", [Platform.BUTTON]):
-        yield
-
-
 async def test_squeezebox_press(
-    hass: HomeAssistant, configured_player: MagicMock
+    hass: HomeAssistant, configured_player_with_button: MagicMock
 ) -> None:
     """Test press service call."""
     await hass.services.async_call(
@@ -27,4 +18,6 @@ async def test_squeezebox_press(
         blocking=True,
     )
 
-    configured_player.async_query.assert_called_with("button", "preset_1.single")
+    configured_player_with_button.async_query.assert_called_with(
+        "button", "preset_1.single"
+    )

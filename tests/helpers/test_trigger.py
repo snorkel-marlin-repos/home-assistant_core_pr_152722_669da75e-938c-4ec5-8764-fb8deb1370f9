@@ -19,17 +19,16 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import trigger
-from homeassistant.helpers.automation import move_top_level_schema_fields_to_options
 from homeassistant.helpers.trigger import (
     DATA_PLUGGABLE_ACTIONS,
     PluggableAction,
     Trigger,
     TriggerActionType,
-    TriggerConfig,
     TriggerInfo,
     _async_get_trigger_platform,
     async_initialize_triggers,
     async_validate_trigger_config,
+    move_top_level_schema_fields_to_options,
 )
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import Integration, async_get_integration
@@ -56,10 +55,14 @@ async def test_trigger_subtype(hass: HomeAssistant) -> None:
         assert integration_mock.call_args == call(hass, "test")
 
 
-async def test_trigger_variables(
+async def test_trigger_variables(hass: HomeAssistant) -> None:
+    """Test trigger variables."""
+
+
+async def test_if_fires_on_event(
     hass: HomeAssistant, service_calls: list[ServiceCall]
 ) -> None:
-    """Test trigger variables."""
+    """Test the firing of events."""
     assert await async_setup_component(
         hass,
         "automation",
@@ -449,6 +452,76 @@ async def test_pluggable_action(
     assert not plug_2
 
 
+@pytest.mark.parametrize(
+    ("config", "schema_dict", "expected_config"),
+    [
+        (
+            {
+                "platform": "test",
+                "entity": "sensor.test",
+                "from": "open",
+                "to": "closed",
+                "for": {"hours": 1},
+                "attribute": "state",
+                "value_template": "{{ value_json.val }}",
+                "extra_field": "extra_value",
+            },
+            {},
+            {
+                "platform": "test",
+                "entity": "sensor.test",
+                "from": "open",
+                "to": "closed",
+                "for": {"hours": 1},
+                "attribute": "state",
+                "value_template": "{{ value_json.val }}",
+                "extra_field": "extra_value",
+                "options": {},
+            },
+        ),
+        (
+            {
+                "platform": "test",
+                "entity": "sensor.test",
+                "from": "open",
+                "to": "closed",
+                "for": {"hours": 1},
+                "attribute": "state",
+                "value_template": "{{ value_json.val }}",
+                "extra_field": "extra_value",
+            },
+            {
+                vol.Required("entity"): str,
+                vol.Optional("from"): str,
+                vol.Optional("to"): str,
+                vol.Optional("for"): dict,
+                vol.Optional("attribute"): str,
+                vol.Optional("value_template"): str,
+            },
+            {
+                "platform": "test",
+                "extra_field": "extra_value",
+                "options": {
+                    "entity": "sensor.test",
+                    "from": "open",
+                    "to": "closed",
+                    "for": {"hours": 1},
+                    "attribute": "state",
+                    "value_template": "{{ value_json.val }}",
+                },
+            },
+        ),
+    ],
+)
+async def test_move_schema_fields_to_options(
+    config, schema_dict, expected_config
+) -> None:
+    """Test moving schema fields to options."""
+    assert (
+        move_top_level_schema_fields_to_options(config, schema_dict) == expected_config
+    )
+
+
 async def test_platform_multiple_triggers(hass: HomeAssistant) -> None:
     """Test a trigger platform with multiple trigger."""
 
@@ -462,7 +535,7 @@ async def test_platform_multiple_triggers(hass: HomeAssistant) -> None:
             """Validate config."""
             return config
 
-        def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
+        def __init__(self, hass: HomeAssistant, config: ConfigType) -> None:
             """Initialize trigger."""
 
     class MockTrigger1(MockTrigger):
@@ -539,13 +612,13 @@ async def test_platform_migrate_trigger(hass: HomeAssistant) -> None:
 
         @classmethod
         async def async_validate_complete_config(
-            cls, hass: HomeAssistant, complete_config: ConfigType
+            cls, hass: HomeAssistant, config: ConfigType
         ) -> ConfigType:
             """Validate complete config."""
-            complete_config = move_top_level_schema_fields_to_options(
-                complete_config, OPTIONS_SCHEMA_DICT
+            config = move_top_level_schema_fields_to_options(
+                config, OPTIONS_SCHEMA_DICT
             )
-            return await super().async_validate_complete_config(hass, complete_config)
+            return await super().async_validate_complete_config(hass, config)
 
         @classmethod
         async def async_validate_config(
